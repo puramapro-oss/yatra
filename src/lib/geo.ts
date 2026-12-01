@@ -13,7 +13,9 @@ export function haversineKm(a: Coord, b: Coord): number {
   const lat2 = (b.lat * Math.PI) / 180
   const x =
     Math.sin(dLat / 2) ** 2 + Math.sin(dLon / 2) ** 2 * Math.cos(lat1) * Math.cos(lat2)
-  const c = 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x))
+  // Floating-point rounding can push the haversine above 1 at antipodes.
+  const haversine = Math.min(1, Math.max(0, x))
+  const c = 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine))
   return R * c
 }
 
