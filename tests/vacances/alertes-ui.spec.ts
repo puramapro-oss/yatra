@@ -3,6 +3,10 @@ import AxeBuilder from '@axe-core/playwright'
 import type { AlertConfig } from '../../src/lib/vacances/alertes-types'
 import { alertsFixture } from './alertes-ui-fixtures'
 
+function appAlerts(page: Page) {
+  return page.getByRole('main').getByRole('alert')
+}
+
 async function mockAlerts(page: Page) {
   const state = { data: structuredClone(alertsFixture), failDelete: false, failGet: false, postCount: 0, holdPost: null as Promise<void> | null }
   await page.route('**/api/vacances/alertes**', async (route) => {
@@ -99,7 +103,7 @@ test('mobile : création, double clic, doublon, actualisation et suppression', a
   state.data.notifications.push({ id: 'notification-new', config_id: 'config-created', created_at: newDeal.created_at, deal: newDeal })
   state.failGet = true
   await page.getByRole('button', { name: 'Actualiser les alertes' }).click()
-  await expect(page.getByRole('alert')).toContainText('momentanément indisponibles')
+  await expect(appAlerts(page)).toContainText('momentanément indisponibles')
   await expect(page.getByRole('heading', { name: 'Mes alertes (3)' })).toBeVisible()
   state.failGet = false
   await page.getByRole('button', { name: 'Actualiser les alertes' }).click()
@@ -107,7 +111,7 @@ test('mobile : création, double clic, doublon, actualisation et suppression', a
   state.failDelete = true
   const remove = page.getByRole('button', { name: 'Supprimer l’alerte Lyon vers Lisbonne' })
   await remove.click()
-  await expect(page.getByRole('alert')).toHaveText('Suppression indisponible. Réessaie.')
+  await expect(appAlerts(page)).toHaveText('Suppression indisponible. Réessaie.')
   await expect(remove).toBeEnabled()
   state.failDelete = false
   await remove.click()
@@ -124,11 +128,11 @@ test('mobile : création, double clic, doublon, actualisation et suppression', a
 test('erreur initiale : état explicite puis récupération par actualisation', async ({ page }) => {
   await mockAlerts(page)
   await page.goto('/?scenario=error')
-  await expect(page.getByRole('alert')).toContainText('momentanément indisponibles')
+  await expect(appAlerts(page)).toContainText('momentanément indisponibles')
   await expect(page.getByText('Actualise pour retrouver tes alertes enregistrées.')).toBeVisible()
   await expect(page.getByText('Choisis un départ et une destination pour créer ta première alerte.')).toHaveCount(0)
   await page.getByRole('button', { name: 'Actualiser les alertes' }).click()
-  await expect(page.getByRole('alert')).toHaveCount(0)
+  await expect(appAlerts(page)).toHaveCount(0)
   await expect(page.getByRole('heading', { name: 'Mes alertes (2)' })).toBeVisible()
 })
 
@@ -136,11 +140,11 @@ test('session expirée et erreur réseau : messages utiles, données préservée
   await page.route('**/api/vacances/alertes', (route) => route.fulfill({ status: 401, body: 'Unauthorized' }))
   await page.goto('/')
   await page.getByRole('button', { name: 'Actualiser les alertes' }).click()
-  await expect(page.getByRole('alert')).toContainText('Ta session a expiré')
+  await expect(appAlerts(page)).toContainText('Ta session a expiré')
   await page.unroute('**/api/vacances/alertes')
   await page.route('**/api/vacances/alertes', (route) => route.abort('failed'))
   await page.getByRole('button', { name: 'Actualiser les alertes' }).click()
-  await expect(page.getByRole('alert')).toContainText('La connexion a été interrompue')
+  await expect(appAlerts(page)).toContainText('La connexion a été interrompue')
   await expect(page.getByRole('heading', { name: 'Mes alertes (2)' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Actualiser les alertes' })).toBeEnabled()
 })
@@ -157,7 +161,7 @@ test('requête bloquée : expiration puis nouvelle tentative possible', async ({
   await page.getByRole('button', { name: 'Actualiser les alertes' }).click()
   await expect(page.getByRole('button', { name: 'Actualisation…' })).toBeDisabled()
   await page.clock.fastForward(15_001)
-  await expect(page.getByRole('alert')).toContainText('La réponse tarde')
+  await expect(appAlerts(page)).toContainText('La réponse tarde')
   await expect(page.getByRole('button', { name: 'Actualiser les alertes' })).toBeEnabled()
   release()
 })

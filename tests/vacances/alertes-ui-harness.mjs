@@ -28,6 +28,7 @@ const files = {
   'postcss.config.mjs': 'export default { plugins: { "@tailwindcss/postcss": {} } }\n',
   'app/globals.css': `${await readFile(path.join(source, 'app/globals.css'), 'utf8')}\n@source "${source}/app/dashboard/vacances/alertes";\n@source "${source}/components/multisensoriel/NatureBackground.tsx";\n`,
   'app/layout.tsx': `import './globals.css'
+export const metadata = { title: 'YATRA — voyage propre, payé, conscient' }
 export default function Layout({ children }: { children: React.ReactNode }) {
   return <html lang="fr"><body>{children}</body></html>
 }
